@@ -180,6 +180,11 @@ export function useFocus(store: PopupInteractionStore, props: UseFocusProps = {}
       onBlur(event) {
         resetBlockedFocus();
 
+        const currentTarget = event.currentTarget;
+        if (store.select('anchorElement') !== currentTarget) {
+          return;
+        }
+
         const relatedTarget = event.relatedTarget;
         const nativeEvent = event.nativeEvent;
 
@@ -193,6 +198,10 @@ export function useFocus(store: PopupInteractionStore, props: UseFocusProps = {}
         // Wait for the window blur listener to fire.
         timeout.start(0, () => {
           const domReference = store.select('anchorElement');
+          if (domReference !== currentTarget) {
+            return;
+          }
+
           const activeEl = activeElement(ownerDocument(domReference));
 
           // Focus left the page, keep it open.

@@ -866,4 +866,56 @@ describe('<PreviewCard.Root />', () => {
       });
     });
   });
+
+  it('does not close when an inactive trigger loses focus', async () => {
+    const testPreviewCard = PreviewCard.createHandle<string>();
+
+    const { user } = await render(
+      <div>
+        <button type="button">Outside</button>
+        <PreviewCard.Trigger handle={testPreviewCard} payload="One" href="#one" delay={0} closeDelay={0}>
+          Trigger 1
+        </PreviewCard.Trigger>
+        <PreviewCard.Trigger handle={testPreviewCard} payload="Two" href="#two" delay={0} closeDelay={0}>
+          Trigger 2
+        </PreviewCard.Trigger>
+        <PreviewCard.Root handle={testPreviewCard}>
+          {({ payload }: { payload: string | undefined }) => (
+            <PreviewCard.Portal>
+              <PreviewCard.Positioner>
+                <PreviewCard.Popup data-testid="popup">
+                  <p>Preview of {payload}</p>
+                </PreviewCard.Popup>
+              </PreviewCard.Positioner>
+            </PreviewCard.Portal>
+          )}
+        </PreviewCard.Root>
+      </div>,
+    );
+
+    const trigger1 = screen.getByRole('link', { name: 'Trigger 1' });
+    const trigger2 = screen.getByRole('link', { name: 'Trigger 2' });
+    const outsideButton = screen.getByRole('button', { name: 'Outside' });
+
+    await user.click(trigger1);
+    expect(trigger1).toHaveFocus();
+
+    await user.hover(trigger2);
+    expect(await screen.findByTestId('popup')).toHaveTextContent('Preview of Two');
+    expect(trigger2).toHaveAttribute('data-popup-open');
+
+    // Move focus away from the inactive trigger1 (e.g. Shift+Tab to Outside).
+    await user.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(outsideButton).toHaveFocus();
+
+    // Wait past the 0ms blur timeout in useFocus.
+    await act(async () => {
+      await new Promise((resolve) => {
+        setTimeout(resolve, 20);
+      });
+    });
+
+    expect(screen.getByTestId('popup')).toBeVisible();
+    expect(trigger2).toHaveAttribute('data-popup-open');
+  });
 });
